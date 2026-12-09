@@ -1433,6 +1433,27 @@ svg.leaflet-image-layer.leaflet-interactive path {
 .navcard.big .nav-say { font-size: 1.15rem; }
 .navcard.big .nav-to { white-space: normal; font-size: .95rem; }
 body.nav-big { overflow: hidden; }
+/* full-screen navigation over the real map */
+.nav-gap, .nav-mbar { display: none; }
+.navcard.big .nav-mbar { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 6px; max-width: 520px; width: 100%; justify-self: center; box-sizing: border-box; }
+.nav-mbar .btn { padding: 10px 4px; font-size: .88rem; }
+.nav-mbar .btn[aria-pressed="true"] { background: #1565c0; border-color: #1565c0; color: #fff; }
+body.nav-map .mapwrap { position: fixed; inset: 0; z-index: 2990; border-radius: 0; border: 0; }
+body.nav-map #map { height: 100%; min-height: 0; }
+body.nav-map .mapfab, body.nav-map .gps-chip, body.nav-map #aiHere, body.nav-map .crosshair, body.nav-map .leaflet-top { display: none !important; }
+.navcard.big.onmap { background: transparent; pointer-events: none; display: flex; flex-direction: column; gap: 8px; overflow: hidden; }
+.navcard.big.onmap > * { pointer-events: auto; }
+.navcard.big.onmap > .nav-gap { display: block; flex: 1 1 auto; min-height: 60px; pointer-events: none; }
+.navcard.big.onmap > .nav-dl, .navcard.big.onmap > .nav-acts { display: none; }
+.navcard.big.onmap > .nav-top, .navcard.big.onmap > .nav-quiet, .navcard.big.onmap > .nav-offr, .navcard.big.onmap > .nav-wind, .navcard.big.onmap > .nav-final, .navcard.big.onmap > .nav-mbar {
+  background: color-mix(in srgb, var(--surface) 90%, transparent); -webkit-backdrop-filter: blur(4px); backdrop-filter: blur(4px); border-radius: 14px; box-shadow: 0 2px 12px rgba(0,0,0,.28); box-sizing: border-box; width: 100%; max-width: 520px; align-self: center; }
+.navcard.big.onmap > .nav-top { padding: 10px 12px; grid-template-columns: auto minmax(0, 1fr); justify-items: start; text-align: left; }
+.navcard.big.onmap .nav-dial { width: min(42vw, 25vh); height: min(42vw, 25vh); }
+.navcard.big.onmap .nav-dist { font-size: 2.6rem; }
+.navcard.big.onmap .nav-say { font-size: 1.05rem; }
+.navcard.big.onmap > .nav-mbar { padding: 6px; }
+.navcard.big.onmap > .nav-wind { margin: 0; }
+.navcard.big.onmap.here > .nav-top { box-shadow: 0 0 0 3px #2e9e5b, 0 2px 12px rgba(0,0,0,.28); }
 .ai-pin { width: 28px; height: 28px; border-radius: 50%; display: grid; place-items: center; background: var(--c); color: #fff; font: 800 14px/1 system-ui, sans-serif; border: 2.5px solid #fff; box-shadow: 0 1px 5px rgba(0,0,0,.5); font-style: normal; }
 .ai-pin.sm { width: 20px; height: 20px; font-size: 11px; border-width: 2px; display: inline-grid; vertical-align: -5px; margin-right: 6px; box-shadow: none; }
 .ai-dot { display: inline-block; width: 9px; height: 9px; border-radius: 50%; background: #555; border: 1.5px solid #fff; box-shadow: 0 0 0 1px #555; margin-right: 6px; }
@@ -2537,6 +2558,7 @@ button:active:not(:disabled) *, a.tile:active *, .btn:active * { color: #fff !im
         </div>
         <div class="nav-quiet" id="navQuiet" hidden></div>
         <div class="nav-offr" id="navOffR" hidden><div id="navOffT"></div><button type="button" class="btn" id="navReroute">New route from here</button></div>
+        <div class="nav-gap" aria-hidden="true"></div>
         <button type="button" class="nav-wind" id="navWind" aria-label="Wind"><svg viewBox="0 0 40 40" aria-hidden="true"><circle cx="20" cy="20" r="18"/><g id="navWindArr"><path d="M20 33 V9 M12 16 L20 7 L28 16"/><path d="M15 33 h10" /></g></svg><span class="nw-txt"><b id="navWindTop">Wind</b><span id="navWindSub"></span></span></button>
         <div class="nav-final" id="navFinal" hidden></div>
         <div class="nav-final" id="navSum" hidden></div>
@@ -2547,6 +2569,7 @@ button:active:not(:disabled) *, a.tile:active *, .btn:active * { color: #fff !im
           <div><dt>GPS accuracy</dt><dd id="navAcc">—</dd></div>
         </dl>
         <div class="nav-acts"><button type="button" class="btn" id="navPace" aria-pressed="false"><svg style="width:18px;height:18px"><use href="#i-track"/></svg><span>Pace mode</span></button><button type="button" class="btn" id="navVoice" aria-pressed="false"><svg style="width:18px;height:18px"><use href="#i-speaker"/></svg><span>Voice</span></button><button type="button" class="btn" id="navPocket" aria-pressed="false">Pocket mode</button><button type="button" class="btn" id="navBuzz" aria-pressed="false">Buzz</button><button type="button" class="btn" id="navSaver" aria-pressed="false">Battery saver</button><button type="button" class="btn" id="navCam">Camera finder</button><button type="button" class="btn" id="navTack">Tack here</button><button type="button" class="btn" id="navOut">Take me out</button><button type="button" class="btn" id="navDl">Save route offline</button><button type="button" class="btn" id="navBig">Full screen</button><button type="button" class="btn" id="navMap">Show on map</button><button type="button" class="btn" id="navStop">Stop</button></div>
+        <div class="nav-mbar"><button type="button" class="btn" id="navDet">Details</button><button type="button" class="btn" id="navCtr" aria-pressed="true">Follow me</button><button type="button" class="btn" id="navSmall">Small</button><button type="button" class="btn" id="navStop2">Stop</button></div>
       </div>
       <div class="mapinfo" id="mpInfo">Tap the map to drop a pin. Press and hold 3 seconds for info about that spot (owner, hunting rules).</div>
       <div class="mtools" role="group" aria-label="Map tools">
@@ -3427,6 +3450,7 @@ button:active:not(:disabled) *, a.tile:active *, .btn:active * { color: #fff !im
     <div class="vhead" style="--h: var(--h-slate)"><button class="back" type="button"><svg><use href="#i-back"/></svg>Menu</button><span class="vic"><svg><use href="#i-compass"/></svg></span><h2>Compass</h2></div>
     <div class="note claude-only" hidden>The compass reads your phone's compass sensor, which works on the website version of this app, not inside Claude. The dial below shows the layout.</div>
     <svg class="dial" id="compassDial" viewBox="0 0 300 300" role="img" aria-label="Compass dial"></svg>
+    <div class="ai-warn" id="cmpWarn" hidden><b>Compass disturbed.</b> Something magnetic is pulling the needle: a vehicle, metal stand, rifle, phone case magnet or a car mount. Step a few yards away. If it keeps happening, do the figure-8 below.</div>
     <div class="stats">
       <div class="stat"><span class="caption">Heading <span id="cmpRef">(true north)</span></span><span class="big" id="cmpDeg">—</span></div>
       <div class="stat"><span class="caption">Direction</span><span class="big" id="cmpCard">—</span></div>
@@ -3437,7 +3461,7 @@ button:active:not(:disabled) *, a.tile:active *, .btn:active * { color: #fff !im
       <button class="btn" id="cmpMarkBtn" type="button">Save this bearing</button>
       <button class="btn" id="cmpClear" type="button">Clear bearing</button>
     </div>
-    <p class="caption">The top of the phone is your heading. Orange marker: the saved bearing (for example, toward your stand). Blue cone: where your scent drifts, using the wind set in Wind &amp; scent.</p>
+    <p class="caption">Hold the phone flat: the top edge is your heading. Hold it up like a camera: where the camera looks is your heading. Both work. Orange marker: the saved bearing (for example, toward your stand). Blue cone: where your scent drifts, using the wind set in Wind &amp; scent.</p>
     <div class="panel" id="calPanel">
       <h2 style="margin:0">Test &amp; calibrate</h2>
       <div class="cal-chips" id="calChips"></div>
@@ -4859,15 +4883,79 @@ button:active:not(:disabled) *, a.tile:active *, .btn:active * { color: #fff !im
       $('cmpDeg').textContent = heading == null ? '—' : Math.round(heading) % 360 + '°';
       $('cmpRef').textContent = CAL.north === 'true' ? '(true north)' : '(magnetic)'; calChips();
       $('cmpCard').textContent = heading == null ? '—' : cardinal(heading);
+      $('cmpWarn').hidden = !G.bad;
       $('cmpMark').textContent = mark == null ? '—' : Math.round(mark) + '° ' + cardinal(mark);
     }
-    function onOrient(e) {
-      let h = null;
-      if (typeof e.webkitCompassHeading === 'number') h = e.webkitCompassHeading;
-      else if (e.absolute !== false && typeof e.alpha === 'number') h = (360 - e.alpha) % 360;
-      if (h == null) return;
+    // ---- heading from the phone's full 3D orientation ----
+    // The old way used only "alpha", which is right only when the phone lies flat. Tilted or upright it can be off by
+    // tens of degrees or even flip. Here we turn alpha/beta/gamma into real directions: the top edge of the phone
+    // when it is held flat, the back camera when it is held up (both point the same way in between).
+    const D2R = Math.PI / 180;
+    let ori = null; // last alpha/beta/gamma, for turning gyro readings into "turning left/right"
+    function magHeading(e) {
+      if (typeof e.webkitCompassHeading === 'number') { // iPhone already gives a tilt-corrected heading
+        let h = e.webkitCompassHeading;
+        if (screen.orientation && typeof screen.orientation.angle === 'number') h = (h + screen.orientation.angle) % 360;
+        return h;
+      }
+      if (e.absolute === false || typeof e.alpha !== 'number' || typeof e.beta !== 'number' || typeof e.gamma !== 'number') return null;
+      const a = e.alpha * D2R, b = e.beta * D2R, g = e.gamma * D2R;
+      const sa = Math.sin(a), ca = Math.cos(a), sb = Math.sin(b), cb = Math.cos(b), sg = Math.sin(g), cg = Math.cos(g);
+      ori = { sb, cb, sg, cg };
+      if (Math.abs(cb) < 0.5) { // held up (more than 60° from flat): the top edge points at the sky, so use where the back camera looks
+        const camE = -sg * ca - cg * sb * sa, camN = -sg * sa + cg * sb * ca;
+        return (Math.atan2(camE, camN) / D2R + 360) % 360;
+      }
+      // flat or tilted toward you: where the top edge points (also right when the phone is tipped past flat)
+      let h = (Math.atan2(-sa * cb, ca * cb) / D2R + 360) % 360;
       if (screen.orientation && typeof screen.orientation.angle === 'number') h = (h + screen.orientation.angle) % 360;
-      if (smooth == null) smooth = h; else { let d = ((h - smooth + 540) % 360) - 180; smooth = (smooth + d * 0.25 + 360) % 360; }
+      return h;
+    }
+    // ---- gyro check: a magnet, a truck or a rifle nearby swings the magnetic reading, but not the gyro ----
+    // The gyro tells how much you really turned. Short swings the gyro doesn't feel are ignored, and flagged.
+    const G = { acc: 0, sign: null, sxy: 0, sxx: 0, syy: 0, seen: 0, lastT: 0, lastM: null, badSince: 0, bad: false, used: false };
+    function onMotion(e) {
+      const r = e.rotationRate, now = performance.now();
+      if (!r || !ori || r.alpha == null) { G.lastT = now; return; }
+      const dt = G.lastT ? Math.min(0.2, (now - G.lastT) / 1000) : 0; G.lastT = now;
+      // turn rate about the vertical axis, degrees per second (clockwise seen from above = heading going up)
+      const up = -ori.sg * ori.cb * (r.beta || 0) + ori.sb * (r.gamma || 0) + ori.cg * ori.cb * (r.alpha || 0);
+      G.acc += -up * dt;
+    }
+    function fuse(m) {
+      const gy = G.acc; G.acc = 0;
+      if (smooth == null || G.lastM == null) { G.lastM = m; return m; }
+      const dm = angDiff(m, G.lastM); G.lastM = m;
+      // learn once whether this phone's gyro agrees with its compass (and which way round), from real turning,
+      // comparing half-second chunks so sensor jitter doesn't hide the match
+      if (G.sign == null && G.lastT && Math.abs(dm) < 30) {
+        G.cg = (G.cg || 0) + gy; G.cm = (G.cm || 0) + dm; G.ct = G.ct || Date.now();
+        if (Date.now() - G.ct >= 500) {
+          if (Math.abs(G.cm) > 3 || Math.abs(G.cg) > 3) { G.sxy += G.cg * G.cm; G.sxx += G.cg * G.cg; G.syy += G.cm * G.cm; G.seen += Math.abs(G.cm); }
+          G.cg = 0; G.cm = 0; G.ct = Date.now();
+          if (G.seen > 150) { const c = G.sxy / Math.sqrt(G.sxx * G.syy || 1); G.sign = c > 0.7 ? 1 : c < -0.7 ? -1 : 0; G.used = !!G.sign; }
+        }
+      }
+      if (!G.sign) { // no usable gyro: plain smoothing, as before
+        const d = angDiff(m, smooth); return (smooth + d * 0.25 + 360) % 360;
+      }
+      let f = (smooth + G.sign * gy + 360) % 360; // follow the gyro: smooth and quick
+      const off = angDiff(m, f), now = Date.now();
+      if (Math.abs(off) > 20) { // the magnetic reading jumped but you didn't turn: disturbance
+        if (!G.badSince) G.badSince = now;
+        G.bad = now - G.badSince > 600;
+        // still wrong after 5 s? Believe the compass (maybe the gyro drifted) and move on
+        f = (f + off * (now - G.badSince > 5000 ? 0.2 : 0.0008) + 360) % 360;
+      } else {
+        G.badSince = 0; G.bad = false;
+        f = (f + off * 0.04 + 360) % 360; // slowly pull toward the magnetic north so gyro drift never builds up
+      }
+      return f;
+    }
+    function onOrient(e) {
+      const h = magHeading(e);
+      if (h == null) return;
+      smooth = fuse(h);
       raw = smooth; heading = fix(smooth); samples.push([Date.now(), h]); if (samples.length > 400) samples.splice(0, samples.length - 400); if (e.webkitCompassAccuracy != null) acc = e.webkitCompassAccuracy;
       if (!listening) { listening = true; $('cmpStart').hidden = true; }
       if (current === 'compass') render();
@@ -4878,12 +4966,14 @@ button:active:not(:disabled) *, a.tile:active *, .btn:active * { color: #fff !im
       if (attached || typeof window === 'undefined') return; attached = true;
       if ('ondeviceorientationabsolute' in window) window.addEventListener('deviceorientationabsolute', onOrient);
       else window.addEventListener('deviceorientation', onOrient);
+      window.addEventListener('devicemotion', onMotion);
     }
     async function start(quiet) {
       if (listening) return;
       try {
         if (typeof DeviceOrientationEvent !== 'undefined' && typeof DeviceOrientationEvent.requestPermission === 'function') {
           const r = await DeviceOrientationEvent.requestPermission(); if (r !== 'granted') { toast('Compass access was not allowed.'); return; }
+          if (typeof DeviceMotionEvent !== 'undefined' && typeof DeviceMotionEvent.requestPermission === 'function') { try { await DeviceMotionEvent.requestPermission(); } catch (e) {} }
         }
       } catch (e) {}
       attach();
@@ -4911,6 +5001,7 @@ button:active:not(:disabled) *, a.tile:active *, .btn:active * { color: #fff !im
     function calChips() {
       const r = rate(), d = declNow(), ch = [];
       ch.push(heading == null ? `<span class="bad">Sensor: no readings</span>` : r < 3 ? `<span class="mid">Sensor: slow (${r.toFixed(0)}/s)</span>` : `<span class="ok">Sensor: working (${r.toFixed(0)}/s)</span>`);
+      if (heading != null) ch.push(G.bad ? `<span class="bad">Magnetic disturbance: move away from metal, vehicles, magnets</span>` : G.used ? `<span class="ok">Gyro steadying: on</span>` : G.sign === 0 ? `<span class="mid">Gyro steadying: not available</span>` : `<span>Gyro steadying: turn around once to start it</span>`);
       if (acc != null) ch.push(acc < 0 ? '<span class="bad">Phone says: needs calibration</span>' : `<span class="${acc <= 10 ? 'ok' : acc <= 20 ? 'mid' : 'bad'}">Phone accuracy ±${Math.round(acc)}°</span>`);
       ch.push(`<span>${CAL.north === 'true' ? 'True north' : 'Magnetic north'} · declination ${d > 0 ? '+' : ''}${d.toFixed(1)}°</span>`);
       ch.push(`<span class="${CAL.off ? 'mid' : ''}">Correction ${CAL.off > 0 ? '+' : ''}${CAL.off.toFixed(1)}°</span>`);
@@ -5015,7 +5106,7 @@ button:active:not(:disabled) *, a.tile:active *, .btn:active * { color: #fff !im
     setInterval(() => { if (current === 'compass') calChips(); }, 2000);
     return {
       show() { render(); calUI(); if (CAN_LIVE) quietStart(); },
-      heading: () => heading, magnetic: () => raw,
+      heading: () => heading, magnetic: () => raw, disturbed: () => G.bad,
       listen() { if (CAN_LIVE) quietStart(); },
       ask() { if (CAN_LIVE) return start(true); },
       home() { if (CAN_LIVE) quietStart(); renderBg(); },
@@ -7450,7 +7541,7 @@ button:active:not(:disabled) *, a.tile:active *, .btn:active * { color: #fff !im
         if (DR.on) say += ` · Pace mode (±${Math.round(meAcc * YD)} yd)`;
       }
       $('navSay').textContent = say;
-      finalBox(dEnd, b); microNav(dEnd, near, hd, b);
+      finalBox(dEnd, b); microNav(dEnd, near, hd, b); navFollow(false);
       voiceCue(dEnd, b, hd, hd ? ((((b - hd.h) % 360) + 540) % 360 - 180) : 0, dEnd <= near);
     }
     async function keepAwake(on) {
@@ -7502,6 +7593,44 @@ button:active:not(:disabled) *, a.tile:active *, .btn:active * { color: #fff !im
     $('navBig').addEventListener('click', () => { const big = !$('mpNav').classList.contains('big'); $('mpNav').classList.toggle('big', big); document.body.classList.toggle('nav-big', big); $('navBig').textContent = big ? 'Small' : 'Full screen'; });
     $('navMap').addEventListener('click', () => { if (!goTo) return; $('mpNav').classList.remove('big'); document.body.classList.remove('nav-big'); $('navBig').textContent = 'Full screen'; if (is3d) set3d(false); map.fitBounds(L.latLngBounds(me ? [me, goTo.end] : [goTo.end, goTo.end]).pad(0.3), { maxZoom: 18 }); $('map').scrollIntoView({ behavior: 'smooth', block: 'nearest' }); });
     $('navStop').addEventListener('click', () => setGoTo(null));
+    // ---- full-screen navigation on top of the real map: the map fills the screen and follows you ----
+    let navDetail = false, navUser = 0, navProg = false, navLast = null;
+    function navFollow(force) {
+      if (!map || !document.body.classList.contains('nav-map') || !me) return;
+      if (!force && navUser && Date.now() - navUser < 15000) return; // you moved the map: leave it alone for 15 s
+      if (navUser && Date.now() - navUser >= 15000) { navUser = 0; $('navCtr').setAttribute('aria-pressed', 'true'); }
+      const gap = document.querySelector('#mpNav .nav-gap').getBoundingClientRect(), H = map.getSize().y;
+      const gy = gap.height > 20 ? gap.top + gap.height / 2 : H / 2;
+      const key = me.lat.toFixed(6) + ',' + me.lng.toFixed(6) + ',' + Math.round(gy) + ',' + map.getZoom();
+      if (!force && key === navLast) return; navLast = key;
+      navProg = true;
+      try { map.setView(me, map.getZoom(), { animate: false }); map.panBy([0, Math.round(H / 2 - gy)], { animate: false }); } finally { setTimeout(() => { navProg = false; }, 0); }
+    }
+    let navHooked = false;
+    function navHook() { // the map is made later than this code runs, so hook it the first time it's needed
+      if (navHooked || !map) return; navHooked = true;
+      map.on('dragstart', () => { if (document.body.classList.contains('nav-map')) { navUser = Date.now(); $('navCtr').setAttribute('aria-pressed', 'false'); } });
+      map.on('zoomend', () => { if (!navProg && document.body.classList.contains('nav-map')) navFollow(true); });
+    }
+    function navLayout() {
+      const card = $('mpNav'), big = card.classList.contains('big') && !card.hidden, onmap = big && !navDetail;
+      navHook(); if (!map) return;
+      const was = document.body.classList.contains('nav-map');
+      card.classList.toggle('onmap', onmap); document.body.classList.toggle('nav-map', onmap);
+      $('navDet').textContent = navDetail ? 'Map' : 'Details';
+      if (onmap !== was) {
+        if (onmap && is3d) set3d(false);
+        if (onmap && map.getZoom() < 16) map.setZoom(17, { animate: false });
+        setTimeout(() => { map.invalidateSize(); navUser = 0; $('navCtr').setAttribute('aria-pressed', 'true'); navFollow(true); }, 60);
+      }
+      if (!big) navDetail = false;
+    }
+    new MutationObserver(navLayout).observe($('mpNav'), { attributes: true, attributeFilter: ['class', 'hidden'] });
+    window.addEventListener('resize', () => { if (document.body.classList.contains('nav-map')) setTimeout(() => navFollow(true), 100); });
+    $('navDet').addEventListener('click', () => { navDetail = !navDetail; navLayout(); $('mpNav').scrollTop = 0; });
+    $('navCtr').addEventListener('click', () => { navUser = 0; $('navCtr').setAttribute('aria-pressed', 'true'); navFollow(true); });
+    $('navSmall').addEventListener('click', () => $('navBig').click());
+    $('navStop2').addEventListener('click', () => setGoTo(null));
     // save where you are standing (truck, stand, downed deer…) so you can navigate back to it
     $('mpWalkBack').addEventListener('click', () => { setTool(null); walkBack(); });
     $('mpClearTrail').addEventListener('click', clearTrail);
@@ -10829,9 +10958,63 @@ button:active:not(:disabled) *, a.tile:active *, .btn:active * { color: #fff !im
       map.on('movestart zoomstart', holdCancel);
       onMove();
     }
+    // ---- bring the map back after the phone was used for something else ----
+    // While the app is in the background the phone pauses it: map pictures that were loading fail and stay blank,
+    // the 3D view can lose its graphics, and the map can miss a size change. When you come back, repair all of it.
+    // same address as before, so the offline copy saved on the phone is used when there's no signal
+    const reloadImg = (el, u) => { el.removeAttribute('src'); requestAnimationFrame(() => { el.src = u; }); };
+    const brokenImg = el => el && el.tagName === 'IMG' && (!el.complete || el.naturalWidth === 0);
+    function retryTiles(all) {
+      if (!map) return 0; let n = 0;
+      map.eachLayer(l => {
+        if (l instanceof L.TileLayer && l._tiles) {
+          for (const k in l._tiles) { const t = l._tiles[k]; if (!t || !t.el) continue;
+            if (all || brokenImg(t.el)) { n++; reloadImg(t.el, l.getTileUrl(t.coords)); } }
+        } else if (l instanceof L.ImageOverlay && l._image && brokenImg(l._image) && l._url) { n++; l.setUrl(l._url); }
+      });
+      return n;
+    }
+    function hook3dLoss() {
+      if (!m3 || m3._lossHooked) return; m3._lossHooked = true;
+      try { m3.getCanvas().addEventListener('webglcontextlost', () => { m3._lost = true; }); } catch (e) {}
+    }
+    async function mapResume() {
+      if (!map || document.visibilityState !== 'visible' || current !== 'maps') return;
+      map.invalidateSize({ pan: false });
+      // nudge the map so the phone repaints every map picture
+      map.panBy([1, 0], { animate: false }); map.panBy([-1, 0], { animate: false });
+      const n = retryTiles(false);
+      // tiles the map asked for while paused may still be on the way: check again shortly
+      setTimeout(() => retryTiles(false), 2500); setTimeout(() => retryTiles(false), 8000);
+      if (is3d && m3) {
+        hook3dLoss();
+        if (m3._lost || (m3.painter && m3.painter.context && m3.painter.context.gl && m3.painter.context.gl.isContextLost && m3.painter.context.gl.isContextLost())) {
+          // the 3D graphics were thrown away: rebuild the 3D view at the same spot
+          const c = m3.getCenter(), z = m3.getZoom(), pi = m3.getPitch(), be = m3.getBearing();
+          await set3d(false); try { m3.remove(); } catch (e) {} m3 = null;
+          await set3d(true); if (m3) m3.jumpTo({ center: c, zoom: z, pitch: pi, bearing: be });
+        } else { m3.resize(); m3.triggerRepaint(); }
+      }
+      return n;
+    }
+    // a map picture that fails (signal dropped for a moment, phone paused the app): try it again up to 3 times
+    function tileRetryOn(l) {
+      if (!(l instanceof L.TileLayer) || l._retryOn) return; l._retryOn = true;
+      l.on('tileerror', e => { const el = e.tile, k = (el._retry || 0) + 1; if (k > 3) return; el._retry = k;
+        setTimeout(() => { if (!map || !map.hasLayer(l)) return; reloadImg(el, l.getTileUrl(e.coords)); }, (navigator.onLine ? 1500 : 6000) * k); });
+      l.on('tileload', e => { e.tile._retry = 0; });
+    }
+    function hookTileRetry() { if (!map || map._retryHooked) return; map._retryHooked = true; map.eachLayer(tileRetryOn); map.on('layeradd', e => tileRetryOn(e.layer)); }
+    let resumeT = 0;
+    const resumeSoon = () => { clearTimeout(resumeT); resumeT = setTimeout(mapResume, 300); };
+    document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') resumeSoon(); });
+    window.addEventListener('pageshow', resumeSoon);
+    window.addEventListener('focus', resumeSoon);
+    window.addEventListener('online', () => { if (map) { retryTiles(false); setTimeout(() => retryTiles(false), 3000); } });
+    setInterval(() => { if (is3d) hook3dLoss(); }, 3000);
     return {
       show() {
-        if (!map) init(); setTimeout(() => map.invalidateSize(), 50);
+        if (!map) init(); hookTileRetry(); setTimeout(() => { map.invalidateSize(); retryTiles(false); }, 50);
         if (store.get('pendingBlood', 0)) { store.set('pendingBlood', 0); setTimeout(() => { if (tool !== 'blood') setTool('blood'); $('mp-blood').scrollIntoView({ behavior: 'smooth', block: 'nearest' }); }, 150); }
         if (store.get('pendingSpots', 0)) { store.set('pendingSpots', 0); setTimeout(() => runSpots(true), 150); }
         if (store.get('pendingBest', 0)) { store.set('pendingBest', 0); setTimeout(() => $('aiBest').click(), 200); }
