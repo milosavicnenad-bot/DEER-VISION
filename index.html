@@ -448,6 +448,17 @@ html.night body { background: #000; }
 .cal-chips { display: flex; flex-wrap: wrap; gap: 6px; }
 .cal-chips span { border: 1px solid var(--line); border-radius: 999px; padding: 4px 10px; font-size: .8rem; background: var(--bg); }
 .cal-chips span.ok { border-color: #2e7d32; color: #2e7d32; } .cal-chips span.bad { border-color: #c62828; color: #c62828; } .cal-chips span.mid { border-color: #b26a00; color: #b26a00; }
+.calban { position: fixed; left: 8px; right: 8px; top: calc(8px + env(safe-area-inset-top, 0px)); z-index: 4100; max-width: 560px; margin: 0 auto; background: #fff4e0; color: #5a3500; border: 2px solid #e08a00; border-radius: 12px; padding: 10px 12px; box-shadow: 0 4px 16px rgba(0,0,0,.3); display: grid; gap: 8px; font-size: .92rem; }
+.calban[hidden], .calsheet[hidden] { display: none; }
+.calban-b { display: flex; gap: 8px; } .calban-b .btn { flex: 1; padding: 9px 6px; }
+.calsheet { position: fixed; inset: 0; z-index: 4200; background: rgba(0,0,0,.55); display: flex; align-items: flex-end; justify-content: center; }
+.calsheet-in { background: var(--surface); color: var(--fg); width: 100%; max-width: 560px; max-height: 92vh; overflow-y: auto; border-radius: 16px 16px 0 0; padding: 16px 16px calc(16px + env(safe-area-inset-bottom, 0px)); box-sizing: border-box; }
+.calsheet-steps { padding-left: 18px; margin: 8px 0; display: grid; gap: 6px; }
+.calsheet-more { margin-top: 10px; } .calsheet-more summary { cursor: pointer; font-weight: 700; padding: 6px 0; }
+.calsheet-auto { display: flex; gap: 8px; align-items: flex-start; font-size: .88rem; margin: 8px 0; cursor: pointer; } .calsheet-auto input { margin-top: 3px; accent-color: #1565c0; }
+#calSheetBar { transition: width .2s; }
+.nav-gpsw { border-radius: 12px; padding: 8px 10px; background: #fff4e0; color: #5a3500; border: 2px solid #e08a00; font-size: .95rem; }
+.navcard.big.onmap > .nav-gpsw { width: 100%; max-width: 520px; align-self: center; box-sizing: border-box; }
 .cal-steps { margin: 0; padding-left: 1.2rem; display: grid; gap: 12px; font-size: .9rem; }
 .cal-fig8 { width: 200px; max-width: 100%; height: auto; display: block; margin-top: 6px; }
 .cal-phone { offset-path: path('M100 45 C130 5 185 5 185 45 C185 85 130 85 100 45 C70 5 15 5 15 45 C15 85 70 85 100 45 Z'); offset-rotate: auto 90deg; }
@@ -2557,6 +2568,7 @@ button:active:not(:disabled) *, a.tile:active *, .btn:active * { color: #fff !im
           </div>
         </div>
         <div class="nav-quiet" id="navQuiet" hidden></div>
+        <div class="nav-gpsw" id="navGpsW" hidden></div>
         <div class="nav-offr" id="navOffR" hidden><div id="navOffT"></div><button type="button" class="btn" id="navReroute">New route from here</button></div>
         <div class="nav-gap" aria-hidden="true"></div>
         <button type="button" class="nav-wind" id="navWind" aria-label="Wind"><svg viewBox="0 0 40 40" aria-hidden="true"><circle cx="20" cy="20" r="18"/><g id="navWindArr"><path d="M20 33 V9 M12 16 L20 7 L28 16"/><path d="M15 33 h10" /></g></svg><span class="nw-txt"><b id="navWindTop">Wind</b><span id="navWindSub"></span></span></button>
@@ -3465,6 +3477,8 @@ button:active:not(:disabled) *, a.tile:active *, .btn:active * { color: #fff !im
     <div class="panel" id="calPanel">
       <h2 style="margin:0">Test &amp; calibrate</h2>
       <div class="cal-chips" id="calChips"></div>
+      <div class="actions"><button class="btn primary" id="calGuide" type="button">Guided calibration (figure 8)</button></div>
+      <label class="calsheet-auto"><input type="checkbox" id="calAuto"> Correct automatically while I walk: the app compares the compass with the direction GPS says you're walking (phone held pointing ahead) and fixes small errors by itself.</label>
       <div class="row"><label for="calNorth">North</label><select id="calNorth" class="full"><option value="true">True north (matches maps and navigation)</option><option value="mag">Magnetic north (like a hand compass)</option></select><span class="v"></span></div>
       <div class="row"><label for="calDecl">Declination</label><input type="number" id="calDecl" step="0.1" min="-30" max="30" class="full"><span class="v" id="calDeclV"></span></div>
       <div class="caption" id="calDeclTxt"></div>
@@ -3646,6 +3660,25 @@ button:active:not(:disabled) *, a.tile:active *, .btn:active * { color: #fff !im
 <input type="file" id="fileInput" accept="image/*">
 <video id="video" playsinline muted style="position:absolute;width:1px;height:1px;opacity:0;pointer-events:none"></video>
 <div class="toast" id="toast" role="status"></div>
+<div class="calban" id="calBan" hidden role="alert"><div><b>Compass needs calibrating.</b> <span id="calBanWhy"></span></div><div class="calban-b"><button type="button" class="btn primary" id="calBanGo">Calibrate</button><button type="button" class="btn" id="calBanLater">Later</button></div></div>
+<div class="calsheet" id="calSheet" hidden role="dialog" aria-modal="true" aria-labelledby="calSheetH"><div class="calsheet-in">
+  <h2 id="calSheetH" style="margin:0 0 4px">Calibrate your compass</h2>
+  <div class="caption" id="calSheetWhy"></div>
+  <ol class="caption calsheet-steps">
+    <li>Step a few yards away from the truck, metal stands, your rifle or bow, and take the phone out of any case or mount with a <b>magnet</b>.</li>
+    <li>Tap <b>Start</b>, then slowly draw a big <b>figure 8</b> in the air, turning your wrist so the phone tilts every way: face up, on its side, upright. Keep going until the bar is full (about 15–20 s).</li>
+  </ol>
+  <svg class="cal-fig8" viewBox="0 0 200 90" aria-hidden="true" style="margin:4px auto"><path d="M100 45 C130 5 185 5 185 45 C185 85 130 85 100 45 C70 5 15 5 15 45 C15 85 70 85 100 45 Z" fill="none" stroke="var(--line)" stroke-width="3" stroke-dasharray="6 6"/><g class="cal-phone"><rect x="-9" y="-15" width="18" height="30" rx="4" fill="var(--accent)"/><rect x="-6" y="-11" width="12" height="20" rx="2" fill="#fff" opacity=".85"/></g></svg>
+  <div class="ch-meter"><i id="calSheetBar"></i></div>
+  <div class="caption" id="calSheetProg">Tap Start, then draw the figure 8.</div>
+  <div class="actions"><button type="button" class="btn primary" id="calSheetGo">Start</button><button type="button" class="btn" id="calSheetLater">Close</button></div>
+  <details class="calsheet-more"><summary>More ways to make it accurate</summary>
+    <div class="caption">After the figure 8, check it against something you know. The compass screen will show the result and offer to apply a correction.</div>
+    <div class="actions"><button type="button" class="btn" data-calgo="calSun">Sun check</button><button type="button" class="btn" data-calgo="calPin">Map pin check</button><button type="button" class="btn" data-calgo="calWalk">Walk check</button></div>
+    <label class="calsheet-auto"><input type="checkbox" id="calAutoSheet"> Correct the compass automatically while I walk (uses your GPS walking direction)</label>
+    <div class="actions"><button type="button" class="btn" id="calSheetReset">Reset all corrections</button></div>
+  </details>
+</div></div>
 
 <div id="pocket" class="pocket" hidden><div class="pk-t" id="pkTxt">Pocket mode · double-tap to wake</div></div>
 <div id="arBox" class="ar-box" hidden><video id="arVid" playsinline muted autoplay></video><div class="ar-hz"></div><div id="arMk" class="ar-mk"><div class="ar-pin"></div><div class="ar-l" id="arLbl"></div></div><div id="arEdgeL" class="ar-edge l">◀</div><div id="arEdgeR" class="ar-edge r">▶</div><div class="ar-top" id="arTop"></div><button type="button" class="btn" id="arClose">Close camera</button></div>
@@ -4835,6 +4868,7 @@ button:active:not(:disabled) *, a.tile:active *, .btn:active * { color: #fff !im
     const declNow = () => CAL.decl != null ? CAL.decl : (autoDecl(LOC.lat, LOC.lon) ?? 0);
     const fix = h => h == null ? null : ((h + (CAL.north === 'true' ? declNow() : 0) + CAL.off) % 360 + 360) % 360;
     let samples = [], acc = null; // recent raw readings [time, magnetic heading]
+    let lastBG = null; // last beta/gamma, for the guided figure 8
     // ---- faded compass rose behind the home screen ----
     const BG = 500;
     (function buildBg() {
@@ -4920,7 +4954,7 @@ button:active:not(:disabled) *, a.tile:active *, .btn:active * { color: #fff !im
       const dt = G.lastT ? Math.min(0.2, (now - G.lastT) / 1000) : 0; G.lastT = now;
       // turn rate about the vertical axis, degrees per second (clockwise seen from above = heading going up)
       const up = -ori.sg * ori.cb * (r.beta || 0) + ori.sb * (r.gamma || 0) + ori.cg * ori.cb * (r.alpha || 0);
-      G.acc += -up * dt;
+      G.acc += -up * dt; G.rot = (G.rot || 0) * Math.exp(-dt / 3) + Math.abs(up * dt); // degrees turned lately
     }
     function fuse(m) {
       const gy = G.acc; G.acc = 0;
@@ -4943,7 +4977,9 @@ button:active:not(:disabled) *, a.tile:active *, .btn:active * { color: #fff !im
       const off = angDiff(m, f), now = Date.now();
       if (Math.abs(off) > 20) { // the magnetic reading jumped but you didn't turn: disturbance
         if (!G.badSince) G.badSince = now;
-        G.bad = now - G.badSince > 600;
+        const wasBad = G.bad; G.bad = now - G.badSince > 600;
+        if (G.bad && !wasBad) { G.eps = (G.eps || []).filter(t => now - t < 180000); G.eps.push(now); if (G.eps.length >= 3) needCal('dist3'); }
+        if (now - G.badSince > 6000) needCal('dist');
         // still wrong after 5 s? Believe the compass (maybe the gyro drifted) and move on
         f = (f + off * (now - G.badSince > 5000 ? 0.2 : 0.0008) + 360) % 360;
       } else {
@@ -4955,6 +4991,7 @@ button:active:not(:disabled) *, a.tile:active *, .btn:active * { color: #fff !im
     function onOrient(e) {
       const h = magHeading(e);
       if (h == null) return;
+      lastBG = { b: e.beta, g: e.gamma, h, t: Date.now() }; if (guide) guideTick();
       smooth = fuse(h);
       raw = smooth; heading = fix(smooth); samples.push([Date.now(), h]); if (samples.length > 400) samples.splice(0, samples.length - 400); if (e.webkitCompassAccuracy != null) acc = e.webkitCompassAccuracy;
       if (!listening) { listening = true; $('cmpStart').hidden = true; }
@@ -4995,6 +5032,7 @@ button:active:not(:disabled) *, a.tile:active *, .btn:active * { color: #fff !im
     const saveCal = () => store.set('compass.cal', CAL);
     const esc = t => String(t == null ? '' : t).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
     const angDiff = (a, b) => ((a - b + 540) % 360) - 180;
+    const ago = t => { const m = (Date.now() - t) / 60000; return m < 2 ? 'just now' : m < 90 ? Math.round(m) + ' min ago' : m < 48 * 60 ? Math.round(m / 60) + ' h ago' : Math.round(m / 1440) + ' days ago'; };
     const circMean = arr => { let x = 0, y = 0; arr.forEach(h => { x += Math.cos(h * Math.PI / 180); y += Math.sin(h * Math.PI / 180); }); return { m: (Math.atan2(y, x) * 180 / Math.PI + 360) % 360, r: Math.hypot(x, y) / Math.max(1, arr.length) }; };
     const rate = () => { const now = Date.now(), n = samples.filter(x => now - x[0] < 2000).length; return n / 2; };
     let lastSteady = null, lastTurn = null;
@@ -5004,7 +5042,9 @@ button:active:not(:disabled) *, a.tile:active *, .btn:active * { color: #fff !im
       if (heading != null) ch.push(G.bad ? `<span class="bad">Magnetic disturbance: move away from metal, vehicles, magnets</span>` : G.used ? `<span class="ok">Gyro steadying: on</span>` : G.sign === 0 ? `<span class="mid">Gyro steadying: not available</span>` : `<span>Gyro steadying: turn around once to start it</span>`);
       if (acc != null) ch.push(acc < 0 ? '<span class="bad">Phone says: needs calibration</span>' : `<span class="${acc <= 10 ? 'ok' : acc <= 20 ? 'mid' : 'bad'}">Phone accuracy ±${Math.round(acc)}°</span>`);
       ch.push(`<span>${CAL.north === 'true' ? 'True north' : 'Magnetic north'} · declination ${d > 0 ? '+' : ''}${d.toFixed(1)}°</span>`);
-      ch.push(`<span class="${CAL.off ? 'mid' : ''}">Correction ${CAL.off > 0 ? '+' : ''}${CAL.off.toFixed(1)}°</span>`);
+      ch.push(`<span class="${CAL.off ? 'mid' : ''}">Correction ${CAL.off > 0 ? '+' : ''}${CAL.off.toFixed(1)}°${CAL.autoT ? ' (auto ' + ago(CAL.autoT) + ')' : ''}</span>`);
+      { const d = CAL.calT ? (Date.now() - CAL.calT) / 864e5 : null; ch.push(d == null ? '<span class="mid">Calibrated: not yet</span>' : `<span class="${d > 30 ? 'mid' : 'ok'}">Calibrated ${ago(CAL.calT)}</span>`); }
+      ch.push(`<span class="${CAL.auto === false ? '' : 'ok'}">Auto-correct while walking: ${CAL.auto === false ? 'off' : 'on'}</span>`);
       if (lastSteady) ch.push(`<span class="${lastSteady.cls}">Steadiness ±${lastSteady.sd.toFixed(1)}°</span>`);
       if (lastTurn) ch.push(`<span class="${lastTurn.cls}">Turn test: ${lastTurn.word}</span>`);
       $('calChips').innerHTML = ch.join('');
@@ -5102,11 +5142,115 @@ button:active:not(:disabled) *, a.tile:active *, .btn:active * { color: #fff !im
         $('calWalkTxt').textContent = `Walked ${Math.round(distM(start, last) * 1.094)} yd`;
       }, () => { $('calWalkTxt').textContent = 'GPS not available.'; }, { enableHighAccuracy: true, maximumAge: 0 });
     });
+
+    // =================================================================
+    // CALIBRATION HELP: tells you when the compass needs it, guides the figure 8, and corrects itself while you walk
+    // =================================================================
+    const csd = arr => { const r = circMean(arr).r; return r >= 1 ? 0 : Math.sqrt(-2 * Math.log(Math.max(1e-9, r))) * 180 / Math.PI; };
+    const WHY = {
+      dist: 'Something magnetic kept pulling the compass off for several seconds.',
+      dist3: 'The compass got pulled off several times in the last few minutes.',
+      jumpy: 'The compass is jumping around while the phone is still.',
+      far: d => `It points about ${Math.abs(Math.round(d))}° off from the direction you were walking.`,
+      ios: 'The phone reports low compass accuracy.',
+    };
+    let banShown = 0, snoozeUntil = 0, guide = null;
+    function needCal(kind, arg) {
+      const now = Date.now();
+      if (guide || now < snoozeUntil || !$('calSheet').hidden || document.visibilityState !== 'visible') return;
+      if (!['compass', 'maps', 'ar'].includes(current) && !document.body.classList.contains('nav-big')) return;
+      if (now - banShown < 120000 && !$('calBan').hidden) return;
+      banShown = now;
+      const w = typeof WHY[kind] === 'function' ? WHY[kind](arg) : WHY[kind];
+      $('calBanWhy').textContent = w + ' It takes 20 seconds.'; $('calBan').hidden = false; $('calBan').dataset.why = w; try { navigator.vibrate && navigator.vibrate(40); } catch (e) {}
+    }
+    function openSheet(why) {
+      $('calBan').hidden = true; $('calSheetWhy').textContent = why || 'Do this when the compass seems off, after riding in a vehicle, or every couple of weeks.';
+      $('calAutoSheet').checked = CAL.auto !== false; $('calSheetBar').style.width = '0%';
+      $('calSheetProg').textContent = 'Tap Start, then draw the figure 8.'; $('calSheetGo').textContent = 'Start'; $('calSheetGo').hidden = false;
+      $('calSheet').hidden = false;
+    }
+    function closeSheet() { guide = null; $('calSheet').hidden = true; }
+    // the guided figure 8: counts how many ways the phone has been tilted and turned
+    function guideTick() {
+      const g = guide, o = lastBG; if (!g || !o) return;
+      g.bmin = Math.min(g.bmin, o.b); g.bmax = Math.max(g.bmax, o.b); g.gmin = Math.min(g.gmin, o.g); g.gmax = Math.max(g.gmax, o.g);
+      g.sec.add(Math.floor(o.h / 45));
+      const t = (Date.now() - g.t0) / 1000;
+      const pb = Math.min(1, (g.bmax - g.bmin) / 100), pg = Math.min(1, (g.gmax - g.gmin) / 90), ps = Math.min(1, g.sec.size / 6), pt = Math.min(1, t / 15);
+      const prog = (pb + pg + ps + pt) / 4;
+      $('calSheetBar').style.width = Math.round(prog * 100) + '%';
+      const tip = pb < 1 ? 'Tilt the phone more: face up, then upright.' : pg < 1 ? 'Roll it onto its sides too.' : ps < 1 ? 'Swing it around more: point it in more directions.' : 'Keep going…';
+      $('calSheetProg').textContent = prog >= 1 ? '' : `${Math.round(prog * 100)}% · ${tip}`;
+      if (prog >= 1) {
+        guide = null; CAL.calT = Date.now(); saveCal();
+        G.eps = []; G.badSince = 0; G.bad = false; smooth = null; AUTO.s = [];
+        $('calSheetBar').style.width = '100%';
+        $('calSheetProg').innerHTML = '<b>Done: compass calibrated.</b> For best accuracy, check it against the sun or a map pin (under "More ways" below). If the warning comes back right away, there is metal or a magnet close to you.';
+        $('calSheetGo').textContent = 'Do it again'; $('calSheetGo').hidden = false; try { navigator.vibrate && navigator.vibrate([60, 60, 60]); } catch (e) {}
+        $('calSheet').querySelector('.calsheet-more').open = true;
+        calChips();
+      }
+    }
+    $('calSheetGo').addEventListener('click', async () => {
+      if (!listening) { await start(true); }
+      guide = { t0: Date.now(), bmin: 999, bmax: -999, gmin: 999, gmax: -999, sec: new Set() };
+      $('calSheetGo').hidden = true; $('calSheetBar').style.width = '0%'; $('calSheetProg').textContent = 'Draw the figure 8 now…';
+      setTimeout(() => { if (guide && !lastBG) $('calSheetProg').textContent = 'No compass reading from this phone. Try in Chrome on the phone, and allow motion sensors.'; }, 4000);
+    });
+    $('calSheetLater').addEventListener('click', () => { const done = /calibrated/.test($('calSheetProg').textContent); snoozeUntil = Date.now() + (done ? 5 : 30) * 60000; closeSheet(); });
+    $('calBanGo').addEventListener('click', () => openSheet($('calBan').dataset.why));
+    $('calBanLater').addEventListener('click', () => { $('calBan').hidden = true; snoozeUntil = Date.now() + 30 * 60000; });
+    $('calGuide').addEventListener('click', () => openSheet());
+    $('calSheet').addEventListener('click', e => {
+      if (e.target === $('calSheet')) closeSheet();
+      const b = e.target.closest('[data-calgo]');
+      if (b) { closeSheet(); location.hash = '#compass'; setTimeout(() => { $('calPanel').scrollIntoView({ behavior: 'smooth', block: 'start' }); $(b.dataset.calgo).click(); }, 300); }
+    });
+    $('calSheetReset').addEventListener('click', () => { CAL.off = 0; AUTO.s = []; saveCal(); heading = fix(raw); render(); calChips(); toast('All compass corrections reset.'); });
+    const setAuto = on => { CAL.auto = on; saveCal(); $('calAuto').checked = on; $('calAutoSheet').checked = on; if (!on) AUTO.s = []; };
+    $('calAuto').checked = CAL.auto !== false;
+    $('calAuto').addEventListener('change', e => setAuto(e.target.checked));
+    $('calAutoSheet').addEventListener('change', e => setAuto(e.target.checked));
+    // jumpy while the phone is still (needs the gyro to know it's still)
+    let jumpyN = 0;
+    setInterval(() => {
+      if (raw == null || guide || !G.used) return;
+      const now = Date.now(), rec = samples.filter(x => now - x[0] < 3000).map(x => x[1]);
+      if (rec.length < 10 || (G.rot || 0) > 4) { jumpyN = 0; return; }
+      jumpyN = csd(rec) > 7 ? jumpyN + 1 : 0;
+      if (jumpyN >= 2) { jumpyN = 0; needCal('jumpy'); }
+      if (acc != null && (acc < 0 || acc > 30)) needCal('ios');
+    }, 3000);
+    // ---- automatic correction while you walk: GPS knows the direction you walk, the compass should agree ----
+    const AUTO = { s: [], last: 0, hist: [], told: 0 };
+    function feedCourse(course, spd, gacc) {
+      if (CAL.auto === false || raw == null || G.bad || guide) return;
+      const now = Date.now();
+      if (!(gacc <= 12) || !(spd >= 0.7 && spd <= 2.5)) { AUTO.hist = []; return; }
+      AUTO.hist.push([now, course]); AUTO.hist = AUTO.hist.filter(x => now - x[0] < 6000);
+      const rec = samples.filter(x => now - x[0] < 3000).map(x => x[1]);
+      if (AUTO.hist.length < 3 || csd(AUTO.hist.map(x => x[1])) > 8 || rec.length < 5 || csd(rec) > 8) return; // only straight, steady walking
+      if (now - AUTO.last < 2000) return; AUTO.last = now;
+      const need = angDiff(course, circMean(rec).m + declNow()); // the correction that would make the compass match the walk
+      AUTO.s.push([now, need]); AUTO.s = AUTO.s.filter(x => now - x[0] < 30 * 60000).slice(-60);
+      if (AUTO.s.length < 12) return;
+      const v = AUTO.s.map(x => x[1]), m = circMean(v.map(x => (x + 360) % 360)).m, med = m > 180 ? m - 360 : m;
+      const mad = v.map(x => Math.abs(angDiff(x, med))).sort((a, b) => a - b)[v.length >> 1];
+      if (mad > 8) return; // you may be holding the phone at different angles: don't guess
+      if (Math.abs(med) > 25) { needCal('far', med); AUTO.s = AUTO.s.slice(-6); return; }
+      if (Math.abs(med - CAL.off) > 2.5) {
+        const was = CAL.off; CAL.off = Math.round((CAL.off + 0.6 * (med - CAL.off)) * 10) / 10; CAL.autoT = now; saveCal();
+        heading = fix(raw); if (current === 'compass') { render(); calChips(); }
+        if (now - AUTO.told > 10 * 60000) { AUTO.told = now; toast(`Compass auto-corrected ${CAL.off - was > 0 ? '+' : ''}${(CAL.off - was).toFixed(1)}° from your walking direction.`); }
+        AUTO.s = AUTO.s.slice(-6);
+      }
+    }
     $('calReset').addEventListener('click', () => { CAL.off = 0; saveCal(); heading = fix(raw); render(); calChips(); toast('Compass correction reset to 0°.'); });
     setInterval(() => { if (current === 'compass') calChips(); }, 2000);
     return {
       show() { render(); calUI(); if (CAN_LIVE) quietStart(); },
-      heading: () => heading, magnetic: () => raw, disturbed: () => G.bad,
+      heading: () => heading, magnetic: () => raw, disturbed: () => G.bad, feedCourse, needCal, calibrate: () => openSheet(),
       listen() { if (CAN_LIVE) quietStart(); },
       ask() { if (CAN_LIVE) return start(true); },
       home() { if (CAN_LIVE) quietStart(); renderBg(); },
@@ -7185,11 +7329,13 @@ button:active:not(:disabled) *, a.tile:active *, .btn:active * { color: #fff !im
       return new Promise(res => {
         if (avgRun) { avgRun.done(null); }
         if (watchId == null) startGPS(false);
-        const pts = [], t0 = Date.now(); let timer;
+        const pts = [], t0 = Date.now(); let timer, tq = 0, tGood = 0;
+        // First wait for a good GPS signal (±10 yd, relaxing to ±15 yd after 30 s), then average.
         // The blue dot itself does the averaging while you hold still, so the pin lands exactly where the dot settles.
-        KF.hold = true; KF.holdOpen = t0 + 2000; KF.holdN = 0; // ignore the first 2 s while you stop and settle
+        const GOOD = 9.1, OKAY = 13.7; // meters (±10 yd, ±15 yd)
+        const startHold = () => { tq = Date.now(); KF.hold = true; KF.holdOpen = tq + 2000; KF.holdN = 0; pts.length = 0; $('gpsAvgNow').textContent = 'Use it now'; };
         const finish = ok => {
-          clearInterval(timer); $('gpsAvg').hidden = true; avgRun = null; KF.hold = false; KF.holdOpen = 0;
+          clearInterval(timer); $('gpsAvg').hidden = true; avgRun = null; KF.hold = false; KF.holdOpen = 0; $('gpsAvgNow').textContent = 'Use it now';
           if (!ok) return res(null);
           if (me && !KF.approx) return res({ ll: me, acc: meAcc, n: KF.holdN || pts.length });
           if (!pts.length) return res(me ? { ll: me, acc: meAcc, n: 0 } : null);
@@ -7201,14 +7347,24 @@ button:active:not(:disabled) *, a.tile:active *, .btn:active * { color: #fff !im
           for (const [a, b, c] of use) { const w = 1 / (c * c); sw += w; la += a * w; lo += b * w; best = Math.min(best, c); }
           res({ ll: L.latLng(la / sw, lo / sw), acc: Math.max(2, best * 0.6, Math.sqrt(1 / sw)), n: use.length });
         };
-        avgRun = { add: (lat, lon, acc) => { if (acc < 60) pts.push([lat, lon, acc]); }, done: finish, pts };
+        avgRun = { add: (lat, lon, acc) => { if (tq && acc < 60) pts.push([lat, lon, acc]); }, done: finish, pts };
         $('gpsAvg').hidden = false;
         const tick = () => {
-          const left = Math.max(0, sec - (Date.now() - t0) / 1000);
+          if (!tq) { // waiting for a good signal
+            const now = Date.now(), w = (now - t0) / 1000, need = w < 30 ? GOOD : OKAY, a = KF.rawAcc;
+            if (a != null && a <= need) { tGood = tGood || now; if (now - tGood >= 2000) { startHold(); return; } } else tGood = 0;
+            $('gpsAvgNow').textContent = 'Save anyway';
+            $('gpsAvgTxt').innerHTML = `${esc(label)}: <b>waiting for good GPS</b>… now ${a == null ? 'no fix yet' : '±' + Math.round(a * YD) + ' yd'}, need ±${Math.round(need * YD)} yd.`
+              + (w > 15 ? ' <b>Step toward open sky</b>: away from thick evergreens, rock ledges and steep slope bottoms.' : ' Hold still.');
+            $('gpsAvgBar').style.width = a == null ? '0%' : Math.max(5, Math.min(95, 100 * need / a)) + '%';
+            return;
+          }
+          const left = Math.max(0, sec - (Date.now() - tq) / 1000);
           $('gpsAvgTxt').innerHTML = `${esc(label)}: stand still… <b>${Math.ceil(left)} s</b> · ${pts.length} readings${me ? ` · ±${Math.round(meAcc * YD)} yd` : ''} · the pin goes where the blue dot settles`;
           $('gpsAvgBar').style.width = (100 * (1 - left / sec)) + '%';
           if (left <= 0) finish(true);
         };
+        if (KF.rawAcc != null && KF.rawAcc <= GOOD && me) startHold();
         tick(); timer = setInterval(tick, 250);
       });
     }
@@ -7216,6 +7372,8 @@ button:active:not(:disabled) *, a.tile:active *, .btn:active * { color: #fff !im
     $('gpsAvgCancel').addEventListener('click', () => avgRun && avgRun.done(false));
     $('gpsChip').addEventListener('click', gpsHelp);
 
+    const walkTrk = [];
+    const bearingLL = (a, b) => { const r = Math.PI / 180, y = Math.sin((b.lng - a.lng) * r) * Math.cos(b.lat * r), x = Math.cos(a.lat * r) * Math.sin(b.lat * r) - Math.sin(a.lat * r) * Math.cos(b.lat * r) * Math.cos((b.lng - a.lng) * r); return (Math.atan2(y, x) / r + 360) % 360; };
     function startGPS(center) {
       if (!navigator.geolocation) { toast('Location is not available in this browser.'); return; }
       compass.listen();
@@ -7228,6 +7386,11 @@ button:active:not(:disabled) *, a.tile:active *, .btn:active * { color: #fff !im
           const nme = f.ll;
           if (typeof p.coords.heading === 'number' && !isNaN(p.coords.heading) && (p.coords.speed || 0) > 0.4) gpsCourse = { h: p.coords.heading, t: Date.now() };
           else if (me && me.distanceTo(nme) > Math.max(4, p.coords.accuracy * 0.6)) gpsCourse = { h: bearing(me, nme), t: Date.now() };
+          { // walking direction for the compass's automatic correction: from the smoothed track over the last ~6 s
+            const tn = Date.now(); walkTrk.push([tn, nme]); while (walkTrk.length && tn - walkTrk[0][0] > 8000) walkTrk.shift();
+            const o = walkTrk.find(x => tn - x[0] >= 5000);
+            if (o) { const d = o[1].distanceTo(nme), sp = d / ((tn - o[0]) / 1000); if (d > 5) compass.feedCourse(bearingLL(o[1], nme), sp, p.coords.accuracy); }
+          }
           me = nme; meAcc = f.acc; addCrumb(meAcc); gridWalk(); gpsChip();
           if (!meMarker) { meMarker = L.marker(me, { icon: meIcon(), interactive: false, zIndexOffset: 1000 }).addTo(map); meCircle = L.circle(me, { radius: meAcc, color: '#2f8cff', weight: 1, fillOpacity: 0.1, interactive: false }).addTo(map); }
           else { meMarker.setLatLng(me); meCircle.setLatLng(me).setRadius(meAcc); }
@@ -7542,6 +7705,11 @@ button:active:not(:disabled) *, a.tile:active *, .btn:active * { color: #fff !im
       }
       $('navSay').textContent = say;
       finalBox(dEnd, b); microNav(dEnd, near, hd, b); navFollow(false);
+      { // weak GPS: say so, so a jumping arrow or distance isn't trusted blindly
+        const a = KF.rawAcc, w = $('navGpsW');
+        if (a != null && a > 13.7) { w.hidden = false; w.innerHTML = `<b>GPS settling: ±${Math.round(a * YD)} yd.</b> Distance and arrow may jump. Step toward open sky if you can, or keep walking the bearing (${Math.round(b)}°).`; }
+        else if (a != null && a <= 10) w.hidden = true;
+      }
       voiceCue(dEnd, b, hd, hd ? ((((b - hd.h) % 360) + 540) % 360 - 180) : 0, dEnd <= near);
     }
     async function keepAwake(on) {
